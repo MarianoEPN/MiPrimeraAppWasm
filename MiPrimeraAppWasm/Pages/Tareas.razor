@@ -1,0 +1,74 @@
+@page "/tareas"
+@using MiPrimeraAppWasm.Models
+@using MiPrimeraAppWasm.Components
+
+<PageTitle>Lista Rápida de Tareas</PageTitle>
+
+<h3>Aqui esta tu lista de tus útiles</h3>
+<p>Aqui construimos nuestra primera mini pagina en blazor</p>
+
+<div class="mb-3">
+    <input class="form-control"
+           placeholder="Escribe una tarea"
+           @bind="nuevaTareaTitulo"
+           @bind:event="oninput" />
+    <button class="btn btn-primary"
+            @onclick="AgregarTarea"
+            disabled="@string.IsNullOrWhiteSpace(nuevaTareaTitulo)">
+        Agregar
+    </button>
+</div>
+
+<p><strong>Vista previa:</strong> @nuevaTareaTitulo</p>
+
+<!-- Capítulo 1: componente hijo que recibe datos con [Parameter] -->
+<TaskSummary TotalTasks="@tareas.Count"
+             CompletedTasks="@tareas.Count(t => t.Completada)"
+             PendingTasks="@tareas.Count(t => !t.Completada)" />
+
+@if (tareas.Count == 0)
+{
+    <div class="alert alert-info">
+        No hay tareas todavía. ¡Agrega la primera!
+    </div>
+}
+else
+{
+    <p class="text-muted">
+        Pendientes: <strong>@tareas.Count(t => !t.Completada)</strong> de @tareas.Count
+    </p>
+
+    <!-- Capítulo 2: TaskItem notifica al padre con EventCallback<int> -->
+    <ul class="list-group">
+        @foreach (var tarea in tareas)
+        {
+            <TaskItem Tarea="@tarea" AlEliminar="EliminarTarea" />
+        }
+    </ul>
+}
+
+@code {
+    private string nuevaTareaTitulo = string.Empty;
+    private int siguienteId = 1;
+    private List<TareaItem> tareas = new();
+
+    private void AgregarTarea()
+    {
+        if (string.IsNullOrWhiteSpace(nuevaTareaTitulo)) return;
+
+        tareas.Add(new TareaItem
+        {
+            Id = siguienteId++,
+            Titulo = nuevaTareaTitulo.Trim(),
+            Completada = false
+        });
+
+        nuevaTareaTitulo = string.Empty;
+    }
+
+    private void EliminarTarea(int id)
+    {
+        var item = tareas.FirstOrDefault(t => t.Id == id);
+        if (item is not null) tareas.Remove(item);
+    }
+}
